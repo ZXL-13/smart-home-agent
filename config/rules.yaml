@@ -1,0 +1,42 @@
+# 自动化规则（对应爱筑智家项目里 Home Assistant 的 YAML 自动化）
+# 设计原则：规则只负责"确定性的逻辑"（阈值、条件组合、兜底），大模型只负责理解自然语言。
+# 条件支持：all / any 组合，op 支持 < <= > >= == !=
+# 提示：同一传感器命中多条规则时，按本文件顺序执行，后写的会覆盖先写的参数（例如湿度高时除湿优先于制冷）。
+
+rules:
+  - id: dark_with_motion_light_on
+    name: 光照不足且有人 → 客厅灯开到 70%
+    when:
+      all:
+        - {entity: sensor.living_room_illuminance, op: "<", value: 150}
+        - {entity: binary_sensor.living_room_motion, op: "==", value: true}
+    then:
+      - {entity_id: light.living_room, action: set_brightness, params: {brightness: 70}}
+
+  - id: no_motion_light_off
+    name: 客厅无人 → 关闭客厅灯
+    when:
+      all:
+        - {entity: binary_sensor.living_room_motion, op: "==", value: false}
+    then:
+      - {entity_id: light.living_room, action: turn_off, params: {}}
+
+  - id: humidity_high_dehumidify
+    name: 湿度高于 75% → 空调除湿
+    when:
+      all:
+        - {entity: sensor.living_room_humidity, op: ">", value: 75}
+    then:
+      - {entity_id: climate.living_room, action: set_mode, params: {mode: dry}}
+      - {entity_id: climate.living_room, action: turn_on, params: {}}
+
+  - id: hot_with_motion_cool
+    name: 温度高于 30℃ 且有人 → 空调制冷 26℃
+    when:
+      all:
+        - {entity: sensor.living_room_temperature, op: ">", value: 30}
+        - {entity: binary_sensor.living_room_motion, op: "==", value: true}
+    then:
+      - {entity_id: climate.living_room, action: set_mode, params: {mode: cool}}
+      - {entity_id: climate.living_room, action: set_temp, params: {target_temp: 26}}
+      - {entity_id: climate.living_room, action: turn_on, params: {}}
