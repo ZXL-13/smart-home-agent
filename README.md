@@ -115,7 +115,6 @@ smart-home-agent/
 │   └── check_llm.py      # Key 连通性自检
 ├── config/rules.yaml     # 自动化规则
 ├── tests/                # 38 个单元测试（校验 / 规则 / Mock 解析 / LLM 重试回退 / 兜底与多指标查询）
-├── docs/                 # 演示脚本、代码导读、面试问答
 ├── .env.example
 └── requirements.txt
 ```
